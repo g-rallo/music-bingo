@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Bingo de Cap d'Any 2027</title>
+    <meta name="description" content="Escriu el teu nom, aconsegueix el teu cartró i marca les cançons que sonin.">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#070d2b">
+    <meta name="color-scheme" content="dark">
+
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ca_ES">
+    <meta property="og:url" content="https://g-rallo.github.io/music-bingo/">
+    <meta property="og:title" content="Bingo de Cap d'Any 2027">
+    <meta property="og:description" content="Escriu el teu nom, aconsegueix el teu cartró i marca les cançons que sonin.">
+    <meta property="og:image" content="https://g-rallo.github.io/music-bingo/assets/preview.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/icon-180.png">
+    <link rel="preload" href="assets/sofia-sans-extra-condensed.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main id="start" class="start" hidden>
+      <img class="year" src="assets/2027.svg" width="450" height="202" alt="2027">
+      <h1 data-text="title"></h1>
+      <p class="intro" data-text="intro"></p>
+      <form id="form" novalidate>
+        <label for="name" data-text="nameLabel"></label>
+        <input id="name" type="text" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go">
+        <p id="name-missing" class="missing" role="alert" data-text="nameMissing" hidden></p>
+        <button class="main-button" type="submit" data-text="start"></button>
+      </form>
+      <p class="happy" data-text="happy"></p>
+    </main>
+
+    <main id="play" class="play" hidden>
+      <header>
+        <h1 id="player"></h1>
+        <p id="count" class="count" role="img"><span id="ticked"></span><span id="total"></span></p>
+        <div id="line" class="line" role="status">
+          <strong id="line-title"></strong>
+          <span id="line-shout"></span>
+        </div>
+      </header>
+      <div id="grid" class="grid" role="group"></div>
+      <footer>
+        <p id="hint" class="hint"></p>
+        <p id="not-saved" class="not-saved" role="status" data-text="notSaved" hidden></p>
+      </footer>
+    </main>
+
+    <main id="problem" class="problem" hidden>
+      <p id="problem-text" role="alert"></p>
+      <button id="retry" class="main-button" type="button" data-text="retry"></button>
+    </main>
+
+    <dialog id="bingo" class="bingo" aria-labelledby="bingo-title" aria-describedby="bingo-text">
+      <div class="bingo-content">
+        <img class="year" src="assets/2027.svg" width="450" height="202" alt="" loading="lazy">
+        <h2 id="bingo-title" data-text="bingo"></h2>
+        <p id="bingo-text" class="bingo-text"></p>
+        <p class="happy" data-text="happy"></p>
+        <button id="show-songs" class="main-button" type="button" data-text="showSongs"></button>
+      </div>
+    </dialog>
+
+    <noscript>This bingo needs JavaScript.</noscript>
+  </body>
+</html>
