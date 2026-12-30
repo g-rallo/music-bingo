@@ -125,6 +125,49 @@ button {
   transform: scale(0.98);
 }
 
+/* While the card is being made. */
+.main-button.making {
+  opacity: 0.8;
+  cursor: progress;
+}
+
+.main-button.making::before {
+  content: '';
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.4em;
+  border: 3px solid #1a144055;
+  border-top-color: #1a1440;
+  border-radius: 50%;
+  vertical-align: -0.08em;
+  animation: turn 0.8s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.second-button {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 12px;
+  padding: 8px 20px;
+  border: 2px solid #7c8cd8;
+  border-radius: 14px;
+  background: #0a1238;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.second-button:active,
+.small-button:active {
+  background: var(--panel);
+}
+
 .happy {
   color: var(--gold-light);
   font-size: 28px;
@@ -307,7 +350,7 @@ header {
 .square {
   position: relative;
   min-width: 0;
-  padding: 20px 4px 14px;
+  padding: 22px 4px 14px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -335,7 +378,21 @@ header {
   overflow-wrap: anywhere;
 }
 
+.song.cut,
 .artist {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines);
+  overflow: hidden;
+}
+
+.song.cut {
+  flex: none;
+}
+
+.artist {
+  --lines: 2;
+  flex: none;
   width: 100%;
   color: var(--soft);
   font-size: clamp(13px, 3.9vw, 20px);
@@ -384,9 +441,27 @@ header {
 }
 
 footer {
-  min-height: 48px;
+  min-height: 52px;
   padding: 8px 4px 0;
-  text-align: center;
+}
+
+.below {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.small-button {
+  flex: none;
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 1px solid #7c8cd8;
+  border-radius: 12px;
+  background: #0a1238;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
 }
 
 .hint {
@@ -394,6 +469,11 @@ footer {
   font-size: 18px;
   line-height: 1.15;
   text-wrap: balance;
+}
+
+.won .small-button {
+  border-color: var(--gold);
+  color: var(--gold-light);
 }
 
 .won .hint {
@@ -408,6 +488,7 @@ footer {
   font-size: 18px;
   font-weight: 600;
   line-height: 1.15;
+  text-align: center;
   text-wrap: balance;
 }
 
@@ -475,6 +556,37 @@ footer {
 
 .bingo .happy {
   margin: 8px 0 28px;
+}
+
+/* Asks before a card is lost */
+
+.confirm {
+  width: min(400px, 100% - 32px);
+  margin: auto;
+  padding: 24px 20px 20px;
+  border: 1px solid #7c8cd8;
+  border-radius: 20px;
+  background: var(--panel);
+  color: inherit;
+  text-align: center;
+}
+
+.confirm::backdrop {
+  background: #040817cc;
+}
+
+.confirm h2 {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.confirm p {
+  margin: 10px 0 20px;
+  color: var(--soft);
+  font-size: 22px;
+  text-wrap: balance;
 }
 
 .celebration {

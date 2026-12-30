@@ -1,14 +1,17 @@
 import { celebrate, stopCelebration } from './celebrate.js';
-import { cleanName, completeLines, createGrid, isValidGame, NAME_LENGTH, toggleSquare, uniqueSongs } from './game.js';
+import { cleanName, completeLines, createGrid, isValidGame, NAME_LENGTH, songsFromSpotify, toggleSquare } from './game.js';
 import { language, text } from './texts.js';
 
 const $ = (id) => document.getElementById(id);
 const LINE_BANNER_MS = 4500;
+const SPOTIFY_TIMEOUT_MS = 4000;
+const BINGO_GUARD_MS = 1000;
 
 let size;
-let songs;
+let songsUrl;
 let storageKey;
 let game = null;
+let making = false;
 let lineTimer;
 
 document.documentElement.lang = language;
@@ -31,6 +34,38 @@ async function load(file) {
   return response.json();
 }
 
+async function loadPlaylist() {
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), SPOTIFY_TIMEOUT_MS);
+  try {
+    const response = await fetch(songsUrl, { cache: 'no-store', signal: timeout.signal });
+    if (!response.ok) throw new Error(`${songsUrl}: ${response.status}`);
+    return songsFromSpotify(await response.json());
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// The playlist as it is now or, if that does not work, the backup list. The player does not notice.
+async function makeSongs() {
+  try {
+    return createGrid(await loadPlaylist(), size);
+  } catch (error) {
+    console.warn('The playlist could not be used, so the card comes from songs.json', error);
+    return createGrid(await backup(), size);
+  }
+}
+
+// Asked for before it is needed, so it is there even if the connection fails later.
+let backupList;
+function backup() {
+  backupList ??= load('songs.json').catch((error) => {
+    backupList = undefined;
+    throw error;
+  });
+  return backupList;
+}
+
 function readSaved() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -48,6 +83,14 @@ function save() {
   } catch (error) {
     console.warn('The game could not be saved', error);
     $('not-saved').hidden = false;
+  }
+}
+
+function forget() {
+  try {
+    localStorage.removeItem(storageKey);
+  } catch (error) {
+    console.warn('The saved game could not be deleted', error);
   }
 }
 
@@ -90,19 +133,25 @@ function drawTicks() {
   $('hint').textContent = text(ticked === total ? 'happy' : 'hint');
 }
 
-// Each title gets the biggest letters that fit in its square.
+// Each title gets the biggest letters that fit in its square. If even the smallest do not, it ends in "…".
 function fitTitles() {
   for (const button of $('grid').children) {
     const title = button.firstElementChild;
     let letters = Math.min(Math.max(button.clientWidth * 0.25, 17), 32);
-    title.classList.remove('break');
+    title.classList.remove('break', 'cut');
     title.style.fontSize = `${letters}px`;
-    const overflows = () => title.scrollWidth > title.clientWidth || button.scrollHeight > button.clientHeight;
-    while (letters > 13 && overflows()) {
+    // The text is centred, so when it is too tall it also goes up, over the place of the tick.
+    const top = parseFloat(getComputedStyle(button).paddingTop);
+    const overflows = () => title.scrollWidth > title.clientWidth || title.offsetTop < Math.floor(top);
+    while (letters > 12 && overflows()) {
       letters -= 0.5;
       title.style.fontSize = `${letters}px`;
     }
     title.classList.toggle('break', overflows());
+    for (let lines = 6; lines > 1 && overflows(); lines--) {
+      title.classList.add('cut');
+      title.style.setProperty('--lines', lines);
+    }
   }
 }
 
@@ -131,44 +180,93 @@ function hideLineBanner() {
 
 function celebrateBingo() {
   $('bingo-text').textContent = text('bingoText', { name: game.name });
+  // The last tap can be a double one: it must not throw away a full card.
+  $('bingo-new').disabled = true;
+  setTimeout(() => ($('bingo-new').disabled = false), BINGO_GUARD_MS);
   $('bingo').showModal();
   celebrate('bingo', $('bingo'));
 }
 
 $('bingo').addEventListener('close', stopCelebration);
 $('show-songs').addEventListener('click', () => $('bingo').close());
+
+// A full restart: the card, the ticks and the name are gone, and the player starts again.
+function newBingo() {
+  forget();
+  showStart();
+  $('name').focus();
+}
+
+function showStart() {
+  game = null;
+  hideLineBanner();
+  stopCelebration();
+  for (const id of ['confirm', 'bingo']) $(id).close();
+  $('form').reset();
+  $('name-missing').hidden = true;
+  $('card-error').hidden = true;
+  $('name').removeAttribute('aria-invalid');
+  show('start');
+  scrollTo(0, 0);
+}
+
+$('new-bingo').addEventListener('click', () => {
+  if (game.ticked.every(Boolean)) newBingo();
+  else $('confirm').showModal();
+});
+$('bingo-new').addEventListener('click', newBingo);
+$('confirm-yes').addEventListener('click', newBingo);
+$('confirm-no').addEventListener('click', () => $('confirm').close());
 $('retry').addEventListener('click', () => location.reload());
 
-$('form').addEventListener('submit', (event) => {
+function setMaking(on) {
+  making = on;
+  $('name').readOnly = on;
+  $('make-card').setAttribute('aria-disabled', on);
+  $('make-card').classList.toggle('making', on);
+  $('make-card').textContent = text(on ? 'making' : 'start');
+}
+
+$('form').addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (making) return;
   const name = cleanName($('name').value);
   $('name-missing').hidden = name !== '';
+  $('card-error').hidden = true;
   $('name').setAttribute('aria-invalid', name === '');
   if (!name) {
     $('name').setAttribute('aria-describedby', 'name-missing');
     $('name').focus();
     return;
   }
-  // Another tab may have started already: that grid wins, so nobody can collect several.
-  game = readSaved() ?? {
-    name,
-    songs: createGrid(songs, size),
-    ticked: Array(size * size).fill(false),
-    seenLines: [],
-  };
-  save();
   $('name').blur();
-  drawGrid();
-  scrollTo(0, 0);
+  setMaking(true);
+  try {
+    const songs = await makeSongs();
+    // Another tab may have started meanwhile: that card wins, so both tabs show the same one.
+    game = readSaved() ?? { name, songs, ticked: Array(size * size).fill(false), seenLines: [] };
+    save();
+    drawGrid();
+    scrollTo(0, 0);
+  } catch (error) {
+    console.error('The card could not be made', error);
+    $('card-error').hidden = false;
+  } finally {
+    setMaking(false);
+  }
 });
 
-// The same game open in two tabs: follow the ticks of the other one.
+// The same game open in two tabs: follow the ticks and the new bingos of the other one.
 addEventListener('storage', (event) => {
-  if (event.key !== storageKey || !event.newValue) return;
+  if (event.key !== storageKey && event.key !== null) return;
   const saved = readSaved();
-  if (!saved) return;
-  game = saved;
-  drawGrid();
+  if (saved) {
+    game = saved;
+    if (!game.ticked.every(Boolean)) $('bingo').close();
+    drawGrid();
+  } else if (game) {
+    showStart();
+  }
 });
 
 function showProblem(message) {
@@ -177,9 +275,9 @@ function showProblem(message) {
 }
 
 try {
-  let config;
-  [config, songs] = await Promise.all([load('config.json'), load('songs.json')]);
-  size = config.size;
+  backup().catch((error) => console.warn('The backup list could not be loaded', error));
+  const config = await load('config.json');
+  ({ size, songsUrl } = config);
   storageKey = `music-bingo:${config.gameId}`;
   if (config.groupName) {
     document.title = `${config.groupName} · ${text('title')}`;
@@ -187,17 +285,12 @@ try {
   }
   if (!Number.isInteger(size) || size < 2 || !config.gameId) throw new Error('config.json is not valid');
 
-  const available = uniqueSongs(songs).length;
-  if (available < size * size) {
-    showProblem(text('tooFewSongs', { squares: size * size, songs: available }));
-  } else {
-    // The space changes when the phone turns, and the letters when the font arrives.
-    new ResizeObserver(fitTitles).observe($('grid'));
-    document.fonts.addEventListener('loadingdone', fitTitles);
-    game = readSaved();
-    if (game) drawGrid();
-    else show('start');
-  }
+  // The space changes when the phone turns, and the letters when the font arrives.
+  new ResizeObserver(fitTitles).observe($('grid'));
+  document.fonts.addEventListener('loadingdone', fitTitles);
+  game = readSaved();
+  if (game) drawGrid();
+  else show('start');
 } catch (error) {
   console.error('The bingo could not be loaded', error);
   showProblem(text('loadError'));

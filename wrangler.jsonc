@@ -1,0 +1,7 @@
+// How Cloudflare publishes the Worker in worker/. The web page is not here: GitHub Pages publishes it.
+{
+  "name": "music-bingo",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true
+}

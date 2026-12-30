@@ -37,7 +37,8 @@
         <label for="name" data-text="nameLabel"></label>
         <input id="name" type="text" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go">
         <p id="name-missing" class="missing" role="alert" data-text="nameMissing" hidden></p>
-        <button class="main-button" type="submit" data-text="start"></button>
+        <button id="make-card" class="main-button" type="submit" data-text="start"></button>
+        <p id="card-error" class="missing" role="alert" data-text="cardError" hidden></p>
       </form>
       <p class="happy" data-text="happy"></p>
     </main>
@@ -56,7 +57,10 @@
       </header>
       <div id="grid" class="grid" role="group"></div>
       <footer>
-        <p id="hint" class="hint"></p>
+        <div class="below">
+          <p id="hint" class="hint"></p>
+          <button id="new-bingo" class="small-button" type="button" data-text="newBingo"></button>
+        </div>
         <p id="not-saved" class="not-saved" role="status" data-text="notSaved" hidden></p>
       </footer>
     </main>
@@ -74,7 +78,15 @@
         <p id="bingo-text" class="bingo-text"></p>
         <p class="happy" data-text="happy"></p>
         <button id="show-songs" class="main-button" type="button" data-text="showSongs"></button>
+        <button id="bingo-new" class="second-button" type="button" data-text="newBingo"></button>
       </div>
+    </dialog>
+
+    <dialog id="confirm" class="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <h2 id="confirm-title" data-text="newBingoTitle"></h2>
+      <p id="confirm-text" data-text="newBingoText"></p>
+      <button id="confirm-no" class="main-button" type="button" data-text="newBingoNo" autofocus></button>
+      <button id="confirm-yes" class="second-button" type="button" data-text="newBingoYes"></button>
     </dialog>
 
     <noscript>This bingo needs JavaScript.</noscript>
