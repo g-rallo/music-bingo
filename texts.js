@@ -5,6 +5,7 @@ const texts = {
   ca: {
     title: "Bingo de Cap\u00a0d'Any 2027",
     intro: 'Escriu el teu nom i juga. No\u00a0hi\u00a0ha dos cartrons iguals!',
+    sizeLabel: 'Mida del cartró',
     nameLabel: 'Com et dius?',
     nameMissing: 'Escriu el teu nom per jugar.',
     start: 'Vull el meu cartró',
@@ -31,6 +32,7 @@ const texts = {
   es: {
     title: 'Bingo de Nochevieja 2027',
     intro: 'Escribe tu nombre y juega. ¡No hay dos cartones iguales!',
+    sizeLabel: 'Tamaño del cartón',
     nameLabel: '¿Cómo te llamas?',
     nameMissing: 'Escribe tu nombre para jugar.',
     start: 'Quiero mi cartón',
@@ -57,6 +59,7 @@ const texts = {
   en: {
     title: "New Year's Bingo 2027",
     intro: 'Enter your name and play. No two cards are the same!',
+    sizeLabel: 'Card size',
     nameLabel: "What's your name?",
     nameMissing: 'Enter your name to play.',
     start: 'Get my card',

@@ -1,5 +1,15 @@
 import { celebrate, stopCelebration } from './celebrate.js';
-import { cleanName, completeLines, createGrid, isValidGame, NAME_LENGTH, songsFromSpotify, toggleSquare } from './game.js';
+import {
+  areValidSizes,
+  cleanName,
+  completeLines,
+  createGrid,
+  gameSize,
+  isValidGame,
+  NAME_LENGTH,
+  songsFromSpotify,
+  toggleSquare,
+} from './game.js';
 import { language, text } from './texts.js';
 
 const $ = (id) => document.getElementById(id);
@@ -7,7 +17,6 @@ const LINE_BANNER_MS = 4500;
 const SPOTIFY_TIMEOUT_MS = 4000;
 const BINGO_GUARD_MS = 1000;
 
-let size;
 let songsUrl;
 let storageKey;
 let game = null;
@@ -47,7 +56,7 @@ async function loadPlaylist() {
 }
 
 // The playlist as it is now or, if that does not work, the backup list. The player does not notice.
-async function makeSongs() {
+async function makeSongs(size) {
   try {
     return createGrid(await loadPlaylist(), size);
   } catch (error) {
@@ -69,7 +78,7 @@ function backup() {
 function readSaved() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    return isValidGame(saved, size) ? saved : null;
+    return isValidGame(saved) ? saved : null;
   } catch (error) {
     console.warn('The saved game could not be read', error);
     return null;
@@ -96,7 +105,7 @@ function forget() {
 
 function drawGrid() {
   $('player').textContent = game.name;
-  $('grid').style.setProperty('--size', size);
+  $('grid').style.setProperty('--size', gameSize(game));
   $('grid').replaceChildren(
     ...game.songs.map((song, square) => {
       const button = document.createElement('button');
@@ -119,7 +128,7 @@ function drawGrid() {
 }
 
 function drawTicks() {
-  const inLine = new Set(completeLines(game.ticked, size).flatMap((line) => line.squares));
+  const inLine = new Set(completeLines(game.ticked, gameSize(game)).flatMap((line) => line.squares));
   [...$('grid').children].forEach((button, square) => {
     button.setAttribute('aria-pressed', game.ticked[square]);
     button.classList.toggle('in-line', inLine.has(square));
@@ -135,9 +144,12 @@ function drawTicks() {
 
 // Each title gets the biggest letters that fit in its square. If even the smallest do not, it ends in "…".
 function fitTitles() {
+  if (!game) return;
+  // The limit is 32px for a 4x4 card. Bigger squares can have bigger letters.
+  const biggest = 128 / gameSize(game);
   for (const button of $('grid').children) {
     const title = button.firstElementChild;
-    let letters = Math.min(Math.max(button.clientWidth * 0.25, 17), 32);
+    let letters = Math.min(Math.max(button.clientWidth * 0.25, 17), biggest);
     title.classList.remove('break', 'cut');
     title.style.fontSize = `${letters}px`;
     // The text is centred, so when it is too tall it also goes up, over the place of the tick.
@@ -156,7 +168,7 @@ function fitTitles() {
 }
 
 function tap(square) {
-  const result = toggleSquare(game, square, size);
+  const result = toggleSquare(game, square);
   game = result.game;
   save();
   drawTicks();
@@ -197,6 +209,24 @@ function newBingo() {
   $('name').focus();
 }
 
+function drawSizes(sizes, defaultSize) {
+  for (const size of sizes) {
+    const option = document.createElement('label');
+    option.className = 'size';
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'size';
+    radio.value = size;
+    radio.defaultChecked = size === defaultSize;
+    const face = document.createElement('span');
+    face.className = 'size-face';
+    face.style.setProperty('--size', size);
+    face.textContent = `${size}x${size}`;
+    option.append(radio, face);
+    $('sizes').append(option);
+  }
+}
+
 function showStart() {
   game = null;
   hideLineBanner();
@@ -222,6 +252,7 @@ $('retry').addEventListener('click', () => location.reload());
 function setMaking(on) {
   making = on;
   $('name').readOnly = on;
+  $('sizes').disabled = on;
   $('make-card').setAttribute('aria-disabled', on);
   $('make-card').classList.toggle('making', on);
   $('make-card').textContent = text(on ? 'making' : 'start');
@@ -239,12 +270,13 @@ $('form').addEventListener('submit', async (event) => {
     $('name').focus();
     return;
   }
+  const size = Number($('form').elements.size.value);
   $('name').blur();
   setMaking(true);
   try {
-    const songs = await makeSongs();
+    const songs = await makeSongs(size);
     // Another tab may have started meanwhile: that card wins, so both tabs show the same one.
-    game = readSaved() ?? { name, songs, ticked: Array(size * size).fill(false), seenLines: [] };
+    game = readSaved() ?? { name, songs, ticked: Array(songs.length).fill(false), seenLines: [] };
     save();
     drawGrid();
     scrollTo(0, 0);
@@ -277,13 +309,14 @@ function showProblem(message) {
 try {
   backup().catch((error) => console.warn('The backup list could not be loaded', error));
   const config = await load('config.json');
-  ({ size, songsUrl } = config);
+  songsUrl = config.songsUrl;
   storageKey = `music-bingo:${config.gameId}`;
   if (config.groupName) {
     document.title = `${config.groupName} · ${text('title')}`;
     for (const element of document.querySelectorAll('[data-group]')) element.textContent = config.groupName;
   }
-  if (!Number.isInteger(size) || size < 2 || !config.gameId) throw new Error('config.json is not valid');
+  if (!areValidSizes(config.sizes, config.defaultSize) || !config.gameId) throw new Error('config.json is not valid');
+  drawSizes(config.sizes, config.defaultSize);
 
   // The space changes when the phone turns, and the letters when the font arrives.
   new ResizeObserver(fitTitles).observe($('grid'));
