@@ -1,6 +1,6 @@
 # Music bingo
 
-A music bingo for New Year's Eve. Open the link, choose a 3x3 or a 4x4 card, enter your name, and tick the songs you hear.
+A music bingo for New Year's Eve. Open the link, enter your name, and tick the songs you hear.
 
 https://g-rallo.github.io/music-bingo/
 
@@ -12,7 +12,7 @@ Reloading keeps the same card, but another browser or a private window is a new 
 ## Change the songs
 
 Change the playlist in Spotify. Cards made from then on use the new songs, after one minute at most. Cards that already exist do not change.
-The playlist must be public and have at least as many different songs as squares in the biggest size offered: 16, for the 4x4 card. Only its first 100 songs are used.
+The playlist must be public and have at least as many different songs as squares: 16 for a 4x4 card. Only its first 100 songs are used.
 The titles are shortened with general rules (no "feat.", no "Remastered 2011"): they are in `shortTitle`, in `game.js`.
 
 To use another playlist, change `PLAYLIST` in `worker/index.js` and push it to `main`. It is the text after `/playlist/` in the address of the playlist.
@@ -20,7 +20,7 @@ To use another playlist, change `PLAYLIST` in `worker/index.js` and push it to `
 ### The backup list
 
 If Spotify or the Worker fails, takes more than 4 seconds or gives too few songs, the card is made from `songs.json` and the player notices nothing.
-That list is not updated by itself: when the playlist changes a lot, copy the changes there. Each song has a `title` and an `artist`, and there must be at least 16, as in the playlist.
+That list is not updated by itself: when the playlist changes a lot, copy the changes there. Each song has a `title` and an `artist`, and there must be at least 16.
 
 ## The Worker that reads Spotify
 
@@ -42,16 +42,13 @@ From then on, Cloudflare publishes the Worker again after every push to `main`.
 
 ## Start a new game
 
-Each player can start again with the button "New bingo": the card, the ticks and the name are deleted, and the size goes back to 4x4.
+Each player can start again with the button "New bingo": the card, the ticks and the name are deleted.
 
 To do it for everybody, change `gameId` in `config.json` to any other text, for example `cap-dany-2027-b`, and push it to `main`.
 When GitHub Pages has published it (usually a minute or two), everybody who opens or reloads the page enters their name again and gets a new card.
 Do this to clear the test games before the party, and never during a game.
 
-## Change the sizes of the card
-
-In `config.json`, `sizes` is the list of sizes the players can choose, in rows and columns: `[3, 4]` is 3x3 and 4x4. `defaultSize` is the one already selected, and it must be in the list.
-Cards that already exist keep their size.
+`size` in the same file is the number of rows and columns. When you change it, change `gameId` too.
 
 ## Change the name of the group
 

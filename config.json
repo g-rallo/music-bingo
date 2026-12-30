@@ -1,7 +1,6 @@
 {
   "groupName": "Old School",
   "gameId": "cap-dany-2027",
-  "sizes": [3, 4],
-  "defaultSize": 4,
+  "size": 4,
   "songsUrl": "https://music-bingo.gil-rallo01.workers.dev"
 }

@@ -236,87 +236,6 @@ input[aria-invalid='true'] {
   border-color: var(--coral);
 }
 
-/* One option for each size: the real radio button covers it and is invisible. */
-.sizes {
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  display: flex;
-  gap: 10px;
-}
-
-.sizes legend {
-  padding: 0 0 4px;
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.size {
-  position: relative;
-  flex: 1;
-}
-
-.size input {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.size-face {
-  height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border: 2px solid #7c8cd8;
-  border-radius: 14px;
-  background: #0a1238;
-  color: var(--soft);
-  font-size: 26px;
-  font-weight: 700;
-}
-
-/* The drawing of the grid: one square, repeated. */
-.size-face::before {
-  content: '';
-  width: 22px;
-  height: 22px;
-  background: conic-gradient(from 270deg at calc(100% - 2px) calc(100% - 2px), currentColor 90deg, transparent 0) 0 0 / calc(24px / var(--size)) calc(24px / var(--size));
-}
-
-/* Out of the way, so the text stays centred with and without it. */
-.size-face::after {
-  content: '';
-  position: absolute;
-  right: 12px;
-  width: 18px;
-  height: 18px;
-  clip-path: polygon(10% 50%, 24% 36%, 41% 54%, 77% 14%, 92% 28%, 42% 84%);
-}
-
-.size input:checked + .size-face {
-  border-color: var(--gold);
-  background: var(--panel);
-  box-shadow: 0 0 0 1px var(--gold), 0 0 14px #f4c04e66;
-  color: var(--gold-light);
-}
-
-.size input:checked + .size-face::after {
-  background: var(--gold);
-}
-
-.size input:focus-visible + .size-face {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
-}
-
-.sizes:disabled {
-  opacity: 0.8;
-}
-
 .missing {
   color: var(--coral);
   font-weight: 600;
@@ -329,59 +248,6 @@ input[aria-invalid='true'] {
 
 form .main-button {
   margin-top: 8px;
-}
-
-/* Short screens: smaller drawings and less space, so the start needs no scroll, also with an error. */
-@media (max-height: 700px) {
-  .start .year {
-    width: 58%;
-  }
-
-  .start .intro {
-    margin: 6px 0 8px;
-  }
-
-  .start .happy {
-    margin-top: 8px;
-    font-size: 24px;
-  }
-}
-
-@media (max-height: 600px) {
-  .start .neon {
-    font-size: 46px;
-  }
-
-  .start .year {
-    width: 46%;
-  }
-
-  .start h1 {
-    font-size: 34px;
-  }
-
-  .start .intro {
-    font-size: 20px;
-    line-height: 1.1;
-  }
-
-  form {
-    gap: 5px;
-  }
-
-  .start input,
-  .size-face {
-    height: 50px;
-  }
-
-  .start .size input {
-    height: 100%;
-  }
-
-  .start .happy {
-    margin-top: 4px;
-    font-size: 22px;
-  }
 }
 
 /* Playing */
@@ -475,9 +341,9 @@ header {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(var(--size), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--size), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--size), minmax(96px, 1fr));
   gap: 6px;
-  min-height: 402px;
+  min-height: calc(var(--size) * 102px - 6px);
   max-height: min(145vw, 680px);
 }
 
@@ -529,7 +395,7 @@ header {
   flex: none;
   width: 100%;
   color: var(--soft);
-  font-size: calc(clamp(13px, 3.9vw, 20px) * 4 / var(--size));
+  font-size: clamp(13px, 3.9vw, 20px);
   font-weight: 500;
   line-height: 1.05;
 }

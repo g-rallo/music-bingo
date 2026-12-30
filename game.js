@@ -72,14 +72,6 @@ export function createGrid(songs, size) {
   return pool.slice(0, squares);
 }
 
-// The sizes in config.json: whole numbers, one of them the default.
-export function areValidSizes(sizes, defaultSize) {
-  return Array.isArray(sizes) && sizes.every((size) => Number.isInteger(size) && size >= 2) && sizes.includes(defaultSize);
-}
-
-// Rows and columns of a game. Its songs already say it, so a saved card never depends on config.json.
-export const gameSize = (game) => Math.sqrt(game.songs.length);
-
 // Complete lines as lists of square positions. The key names the line: "row-0", "column-2".
 export function completeLines(ticked, size) {
   const lines = [];
@@ -94,8 +86,7 @@ export function completeLines(ticked, size) {
 // Ticks or unticks one square and says what to celebrate: "bingo", "line" or null.
 // Only the first line counts. If it was a mistake and was undone, another line can be
 // the first one, but a line that was already complete once is never celebrated again.
-export function toggleSquare(game, square) {
-  const size = gameSize(game);
+export function toggleSquare(game, square, size) {
   const hadLine = completeLines(game.ticked, size).length > 0;
   const ticked = game.ticked.map((on, i) => (i === square ? !on : on));
   const keys = completeLines(ticked, size).map((line) => line.key);
@@ -116,15 +107,15 @@ export function cleanName(text) {
 }
 
 // A saved game can be from another version or damaged: only accept what the page can draw.
-export function isValidGame(game) {
+export function isValidGame(game, size) {
+  const squares = size * size;
   return (
     typeof game?.name === 'string' &&
     Array.isArray(game.songs) &&
-    Number.isInteger(gameSize(game)) &&
-    gameSize(game) >= 2 &&
+    game.songs.length === squares &&
     game.songs.every((song) => typeof song?.title === 'string' && typeof song.artist === 'string') &&
     Array.isArray(game.ticked) &&
-    game.ticked.length === game.songs.length &&
+    game.ticked.length === squares &&
     game.ticked.every((on) => typeof on === 'boolean') &&
     Array.isArray(game.seenLines)
   );
