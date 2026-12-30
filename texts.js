@@ -4,7 +4,7 @@
 const texts = {
   ca: {
     title: "Bingo de Cap\u00a0d'Any 2027",
-    intro: 'Escriu el teu nom i juga. No hi ha dos cartrons iguals!',
+    intro: 'Escriu el teu nom i juga. No\u00a0hi\u00a0ha dos cartrons iguals!',
     nameLabel: 'Com et dius?',
     nameMissing: 'Escriu el teu nom per jugar.',
     start: 'Vull el meu cartró',

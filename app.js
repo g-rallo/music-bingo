@@ -181,6 +181,10 @@ try {
   [config, songs] = await Promise.all([load('config.json'), load('songs.json')]);
   size = config.size;
   storageKey = `music-bingo:${config.gameId}`;
+  if (config.groupName) {
+    document.title = `${config.groupName} · ${text('title')}`;
+    for (const element of document.querySelectorAll('[data-group]')) element.textContent = config.groupName;
+  }
   if (!Number.isInteger(size) || size < 2 || !config.gameId) throw new Error('config.json is not valid');
 
   const available = uniqueSongs(songs).length;

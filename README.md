@@ -22,6 +22,11 @@ Do this to clear the test games before the party, and never during a game.
 
 `size` in the same file is the number of rows and columns. When you change it, change `gameId` too.
 
+## Change the name of the group
+
+Change `groupName` in `config.json`: the start screen, the card, the bingo screen and the title of the page use it. Leave it empty to show no name.
+WhatsApp does not run the game, so the shared link has its own copy: the `<title>` and `og:title` in `index.html`, and the picture `assets/preview.jpg`.
+
 ## Change the texts
 
 All the texts of the game are in `texts.js`, in Catalan, Spanish and English. The phone's language decides which one is used, English if it is another one.
@@ -37,4 +42,5 @@ python3 -m http.server 8000   # then open http://localhost:8000
 node --test                   # tests of the cards and lines, needs Node 22.7 or later
 ```
 
-The font is [Sofia Sans Extra Condensed](https://github.com/lettersoup/Sofia-Sans), under the SIL Open Font License (`assets/sofia-sans-extra-condensed-OFL.txt`).
+The fonts are [Sofia Sans Extra Condensed](https://github.com/lettersoup/Sofia-Sans) and, for the name of the group, [Damion](https://fonts.google.com/specimen/Damion).
+Both are under the SIL Open Font License: the licences are next to them in `assets/`.
