@@ -1,7 +1,52 @@
 // The rules of the bingo. No page and no storage here, so it can be tested with node.
 
+// Two different songs can have the same title: Spotify's uri tells them apart. The backup list has none.
 export function uniqueSongs(songs) {
-  return [...new Map(songs.map((song) => [`${song.title}\n${song.artist}`, song])).values()];
+  return [...new Map(songs.map((song) => [song.uri ?? `${song.title}\n${song.artist}`, song])).values()];
+}
+
+const GUESTS = /\s*(?:\((?:feat|ft|featuring)\b[^()]*\)|\[(?:feat|ft|featuring)\b[^[\]]*\]|(?:-\s+)?\b(?:feat|ft)\.\s.*?(?=\s-\s|$))/gi;
+const VERSION = /\b(?:remaster(?:ed)?|edit|mono|stereo)\b|\bversi[oó]n?(?!\p{L})|^live$|^live (?:at|in|from|on)\b|^en (?:vivo|directo|directe)\b|^original mix$|^from ["“]/iu;
+const isVersion = (part) => VERSION.test(part) && !/\bremix\b/i.test(part);
+
+// Spotify titles are long: "El Taxi - Video Version", "Memories (feat. Kid Cudi)".
+// Remixes keep their name, because they do not sound the same.
+export function shortTitle(title) {
+  const short = title
+    .replace(GUESTS, '')
+    .replace(/\s*(?:\(([^()]*)\)|\[([^[\]]*)\])/g, (all, round, square) => (isVersion(round ?? square) ? '' : all))
+    .split(/\s+-\s+/)
+    .filter((part, i) => i === 0 || !isVersion(part))
+    .join(' - ')
+    .trim();
+  return short || title;
+}
+
+// One line of plain text, without the invisible characters that change the direction of the text.
+const plainText = (text) =>
+  [...text.replace(/\s+/g, ' ').replace(/[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '').trim()]
+    .slice(0, 200)
+    .join('');
+
+const isTrack = (track) =>
+  [track?.title, track?.artists, track?.uri].every((value) => typeof value === 'string') && plainText(track.title) !== '';
+
+// Turns the answer of the Worker into songs for the card. Entries that cannot be shown are left out.
+export function songsFromSpotify(tracks) {
+  if (!Array.isArray(tracks)) throw new TypeError('The list of songs is not a list');
+  const songs = uniqueSongs(
+    tracks.filter(isTrack).map(({ title, artists, uri }) => {
+      const full = plainText(title);
+      // Spotify puts a no-break space between artists, and a normal one inside "Tyler, The Creator".
+      return { title: shortTitle(full), full, artist: plainText(artists.split(',\u00a0')[0]), uri };
+    }),
+  );
+  // Two versions of one song would look the same without the part that was dropped.
+  const looks = songs.map((song) => `${song.title}\n${song.artist}`.toLowerCase());
+  return songs.map(({ full, ...song }, i) => {
+    const isAlone = looks.indexOf(looks[i]) === looks.lastIndexOf(looks[i]);
+    return isAlone ? song : { ...song, title: full };
+  });
 }
 
 // A whole number from 0 to max - 1, all equally likely.
