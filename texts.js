@@ -4,13 +4,14 @@
 const texts = {
   ca: {
     title: "Bingo de Cap\u00a0d'Any 2027",
-    intro: 'Escriu el teu nom i juga. No\u00a0hi\u00a0ha dos cartrons iguals!',
-    nameLabel: 'Com et dius?',
+    titleBig: 'Bingo',
+    titleSmall: "de Cap d'Any",
+    nameLabel: 'El teu nom',
     nameMissing: 'Escriu el teu nom per jugar.',
-    start: 'Vull el meu cartró',
+    start: 'Començar',
     making: 'Preparant el cartró…',
     cardError: "No s'ha pogut fer el cartró. Comprova la connexió i torna a provar.",
-    hint: 'Sona una de les teves? Toca-la! Per desmarcar-la, torna-la a tocar.',
+    hint: 'Sona una de les teves? Toca-\u2060la! Per desmarcar-\u2060la, torna-\u2060la a tocar.',
     line: 'Línia!',
     lineShout: 'Crida-ho ben fort!',
     bingo: 'Bingo!',
@@ -21,7 +22,7 @@ const texts = {
     newBingoText: 'Perdràs aquest cartró i totes les cançons marcades.',
     newBingoYes: 'Sí, nou bingo',
     newBingoNo: 'No, segueixo jugant',
-    happy: 'Feliç 2027!',
+    happy: 'Feliç 2027',
     grid: 'El teu cartró',
     count: '{ticked} de {total} cançons marcades',
     notSaved: 'Aquest navegador no desa la partida: no tanquis ni recarreguis la pàgina.',
@@ -30,10 +31,11 @@ const texts = {
   },
   es: {
     title: 'Bingo de Nochevieja 2027',
-    intro: 'Escribe tu nombre y juega. ¡No hay dos cartones iguales!',
-    nameLabel: '¿Cómo te llamas?',
+    titleBig: 'Bingo',
+    titleSmall: 'de Nochevieja',
+    nameLabel: 'Tu nombre',
     nameMissing: 'Escribe tu nombre para jugar.',
-    start: 'Quiero mi cartón',
+    start: 'Empezar',
     making: 'Preparando el cartón…',
     cardError: 'No se ha podido hacer el cartón. Comprueba la conexión y vuelve a intentarlo.',
     hint: '¿Suena una de las tuyas? ¡Tócala! Para desmarcarla, tócala otra vez.',
@@ -47,7 +49,7 @@ const texts = {
     newBingoText: 'Perderás este cartón y todas las canciones marcadas.',
     newBingoYes: 'Sí, nuevo bingo',
     newBingoNo: 'No, sigo jugando',
-    happy: '¡Feliz 2027!',
+    happy: 'Feliz 2027',
     grid: 'Tu cartón',
     count: '{ticked} de {total} canciones marcadas',
     notSaved: 'Este navegador no guarda la partida: no cierres ni recargues la página.',
@@ -56,10 +58,11 @@ const texts = {
   },
   en: {
     title: "New Year's Bingo 2027",
-    intro: 'Enter your name and play. No two cards are the same!',
-    nameLabel: "What's your name?",
+    titleBig: 'Bingo',
+    titleSmall: "New Year's Eve",
+    nameLabel: 'Your name',
     nameMissing: 'Enter your name to play.',
-    start: 'Get my card',
+    start: 'Start',
     making: 'Getting your card…',
     cardError: 'Your card could not be made. Check your connection and try again.',
     hint: 'Is one of yours playing? Tap it! To undo, tap it again.',
@@ -73,7 +76,7 @@ const texts = {
     newBingoText: 'You will lose this card and all the songs you ticked.',
     newBingoYes: 'Yes, new bingo',
     newBingoNo: 'No, keep playing',
-    happy: 'Happy 2027!',
+    happy: 'Happy 2027',
     grid: 'Your card',
     count: '{ticked} of {total} songs ticked',
     notSaved: 'This browser does not save the game: do not close or reload the page.',
@@ -86,5 +89,6 @@ const phoneLanguage = (navigator.language || '').toLowerCase().split('-')[0];
 export const language = Object.hasOwn(texts, phoneLanguage) ? phoneLanguage : 'en';
 
 export function text(key, values = {}) {
-  return texts[language][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+  // A page the browser kept from an older version can ask for a text that is gone.
+  return (texts[language][key] ?? '').replace(/\{(\w+)\}/g, (_, name) => values[name]);
 }

@@ -6,54 +6,50 @@
     <title>Old School · Bingo de Cap d'Any 2027</title>
     <meta name="description" content="Escriu el teu nom, aconsegueix el teu cartró i marca les cançons que sonin.">
     <meta name="robots" content="noindex">
-    <meta name="theme-color" content="#070d2b">
-    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#e9e7e2">
+    <meta name="color-scheme" content="light dark">
 
     <meta property="og:type" content="website">
     <meta property="og:locale" content="ca_ES">
     <meta property="og:url" content="https://g-rallo.github.io/music-bingo/">
     <meta property="og:title" content="Old School · Bingo de Cap d'Any 2027">
     <meta property="og:description" content="Escriu el teu nom, aconsegueix el teu cartró i marca les cançons que sonin.">
-    <meta property="og:image" content="https://g-rallo.github.io/music-bingo/assets/preview.jpg">
+    <meta property="og:image" content="https://g-rallo.github.io/music-bingo/assets/preview.jpg?v=2">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
 
-    <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="assets/icon-180.png">
-    <link rel="preload" href="assets/sofia-sans-extra-condensed.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/damion.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css">
-    <script type="module" src="app.js"></script>
+    <link rel="icon" href="assets/icon.svg?v=2" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/icon-180.png?v=2">
+    <link rel="preload" href="assets/mouse-memoirs.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/pinyon-script.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/gupter.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- Browsers keep files for ten minutes. Change the version here, and in the imports of app.js, when files change that only work together. -->
+    <link rel="stylesheet" href="style.css?v=2">
+    <script type="module" src="app.js?v=2"></script>
   </head>
   <body>
-    <main id="start" class="start" hidden>
-      <p class="neon" data-group></p>
-      <img class="year" src="assets/2027.svg" width="450" height="202" alt="2027">
-      <h1 data-text="title"></h1>
-      <p class="intro" data-text="intro"></p>
+    <main id="start" class="start sheet" hidden>
+      <h1><span class="title-big" data-text="titleBig"></span> <span class="title-small" data-text="titleSmall"></span></h1>
+      <p class="sign" data-group></p>
       <form id="form" novalidate>
-        <label for="name" data-text="nameLabel"></label>
         <input id="name" type="text" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go">
         <p id="name-missing" class="missing" role="alert" data-text="nameMissing" hidden></p>
         <button id="make-card" class="main-button" type="submit" data-text="start"></button>
         <p id="card-error" class="missing" role="alert" data-text="cardError" hidden></p>
       </form>
-      <p class="happy" data-text="happy"></p>
+      <p class="caps happy" data-text="happy"></p>
     </main>
 
     <main id="play" class="play" hidden>
       <header>
         <div class="who">
-          <p class="neon" data-group></p>
+          <p class="sign" data-group></p>
           <h1 id="player"></h1>
         </div>
         <p id="count" class="count" role="img"><span id="ticked"></span><span id="total"></span></p>
-        <div id="line" class="line" role="status">
-          <strong id="line-title"></strong>
-          <span id="line-shout"></span>
-        </div>
       </header>
       <div id="grid" class="grid" role="group"></div>
       <footer>
@@ -65,20 +61,19 @@
       </footer>
     </main>
 
-    <main id="problem" class="problem" hidden>
+    <main id="problem" class="problem sheet" hidden>
       <p id="problem-text" role="alert"></p>
       <button id="retry" class="main-button" type="button" data-text="retry"></button>
     </main>
 
     <dialog id="bingo" class="bingo" aria-labelledby="bingo-title" aria-describedby="bingo-text">
-      <div class="bingo-content">
-        <p class="neon" data-group></p>
-        <img class="year" src="assets/2027.svg" width="450" height="202" alt="" loading="lazy">
-        <h2 id="bingo-title" data-text="bingo"></h2>
+      <div class="bingo-content sheet">
+        <p class="sign" data-group></p>
+        <h2 id="bingo-title" class="title-big" data-text="bingo"></h2>
         <p id="bingo-text" class="bingo-text"></p>
-        <p class="happy" data-text="happy"></p>
         <button id="show-songs" class="main-button" type="button" data-text="showSongs"></button>
         <button id="bingo-new" class="second-button" type="button" data-text="newBingo"></button>
+        <p class="caps happy" data-text="happy"></p>
       </div>
     </dialog>
 

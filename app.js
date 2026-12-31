@@ -1,18 +1,22 @@
-import { celebrate, stopCelebration } from './celebrate.js';
+import { celebrate, stopCelebration } from './celebrate.js?v=2';
 import { cleanName, completeLines, createGrid, isValidGame, NAME_LENGTH, songsFromSpotify, toggleSquare } from './game.js';
-import { language, text } from './texts.js';
+import { language, text } from './texts.js?v=2';
 
 const $ = (id) => document.getElementById(id);
-const LINE_BANNER_MS = 4500;
+const LINE_SHOUT_MS = 2500;
+const BINGO_SHOUT_MS = 4000;
 const SPOTIFY_TIMEOUT_MS = 4000;
 const BINGO_GUARD_MS = 1000;
+const PAPER = '#e9e7e2';
+const CLOTH = '#2f2e2e';
 
 let size;
 let songsUrl;
 let storageKey;
 let game = null;
 let making = false;
-let lineTimer;
+let shoutTimer;
+let tapsFrom = 0;
 
 document.documentElement.lang = language;
 document.title = text('title');
@@ -21,9 +25,18 @@ for (const element of document.querySelectorAll('[data-text]')) {
 }
 $('grid').setAttribute('aria-label', text('grid'));
 $('name').maxLength = NAME_LENGTH;
+$('name').placeholder = text('nameLabel');
+$('name').setAttribute('aria-label', text('nameLabel'));
 
 function show(screen) {
   for (const id of ['start', 'play', 'problem']) $(id).hidden = id !== screen;
+  document.documentElement.dataset.screen = screen;
+  colourBrowser(screen === 'play' ? CLOTH : PAPER);
+}
+
+// The bars of the browser take the colour of what is behind the page: the tablecloth or the menu.
+function colourBrowser(colour) {
+  document.querySelector('meta[name=theme-color]').content = colour;
 }
 
 // Always asks the server first, so a new game id arrives at once.
@@ -109,13 +122,15 @@ function drawGrid() {
       artist.className = 'artist';
       artist.textContent = song.artist;
       button.append(title, ' ', artist);
+      // Read aloud in full, even if a very long text is shortened on the square.
+      button.setAttribute('aria-label', `${song.title}, ${song.artist}`);
       button.addEventListener('click', () => tap(square));
       return button;
     }),
   );
   drawTicks();
   show('play');
-  fitTitles();
+  fitTexts();
 }
 
 function drawTicks() {
@@ -133,61 +148,131 @@ function drawTicks() {
   $('hint').textContent = text(ticked === total ? 'happy' : 'hint');
 }
 
-// Each title gets the biggest letters that fit in its square. If even the smallest do not, it ends in "…".
-function fitTitles() {
-  for (const button of $('grid').children) {
-    const title = button.firstElementChild;
-    let letters = Math.min(Math.max(button.clientWidth * 0.25, 17), 32);
-    title.classList.remove('break', 'cut');
-    title.style.fontSize = `${letters}px`;
-    // The text is centred, so when it is too tall it also goes up, over the place of the tick.
-    const top = parseFloat(getComputedStyle(button).paddingTop);
-    const overflows = () => title.scrollWidth > title.clientWidth || title.offsetTop < Math.floor(top);
-    while (letters > 12 && overflows()) {
-      letters -= 0.5;
-      title.style.fontSize = `${letters}px`;
+// The song and the artist get the biggest letters that fit in their square, and lines only end between words.
+// If even the smallest letters do not fit, the text ends in "…" after a whole word.
+function fitTexts() {
+  [...$('grid').children].forEach((button, square) => {
+    const style = getComputedStyle(button);
+    const width = button.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const height = button.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    if (width <= 0) return;
+
+    const [title, artist] = button.children;
+    const limit = (value, min, max) => Math.min(Math.max(value, min), max);
+    const parts = [
+      { element: title, full: game.songs[square].title, min: 12, max: limit(width * 0.3, 18, 34), lines: Infinity },
+      { element: artist, full: game.songs[square].artist, min: 11, max: limit(width * 0.21, 14, 22), lines: 2 },
+    ];
+    const resize = (part, size) => {
+      part.size = Math.max(size, part.min);
+      part.element.style.fontSize = `${part.size}px`;
+    };
+    const tooWide = ({ element }) => element.scrollWidth > element.clientWidth;
+    const tooManyLines = ({ element, lines }) => element.offsetHeight > (lines + 0.5) * parseFloat(getComputedStyle(element).lineHeight);
+    const tooTall = () => title.offsetHeight + parseFloat(style.rowGap) + artist.offsetHeight > height;
+
+    for (const part of parts) {
+      part.element.textContent = part.full;
+      resize(part, part.max);
+      while (part.size > part.min && (tooWide(part) || tooManyLines(part))) resize(part, part.size - 0.5);
     }
-    title.classList.toggle('break', overflows());
-    for (let lines = 6; lines > 1 && overflows(); lines--) {
-      title.classList.add('cut');
-      title.style.setProperty('--lines', lines);
+    // Too tall together: the one that is bigger for its kind gives way first.
+    const spare = ({ size, min, max }) => (size - min) / (max - min);
+    while (tooTall() && parts.some((part) => part.size > part.min)) {
+      const part = spare(parts[0]) >= spare(parts[1]) ? parts[0] : parts[1];
+      resize(part, part.size - 0.5);
     }
-  }
+    for (const part of parts) {
+      while ((tooWide(part) || tooManyLines(part)) && shorten(part.element));
+    }
+    while (tooTall() && (shorten(title) || shorten(artist)));
+  });
+}
+
+// Takes away the last word or, when only one is left, its last letter. Says if there was something to take away.
+function shorten(element) {
+  const text = element.textContent.replace(/…$/, '');
+  const words = text.split(' ');
+  const rest = words.length > 1 ? words.slice(0, -1).join(' ') : [...text].slice(0, -1).join('');
+  const clean = rest.replace(/[\s\p{Pd}\p{Ps},;:&]+$/u, '');
+  if (!clean) return false;
+  element.textContent = `${clean}…`;
+  return true;
 }
 
 function tap(square) {
+  // The last tap can be a double one: it must not take back the song that made the bingo.
+  if (performance.now() < tapsFrom) return;
   const result = toggleSquare(game, square, size);
   game = result.game;
   save();
   drawTicks();
-  hideLineBanner();
+  hideShout();
   if (result.celebrate === 'line') celebrateLine();
   if (result.celebrate === 'bingo') celebrateBingo();
 }
 
-function celebrateLine() {
-  $('line-title').textContent = text('line');
-  $('line-shout').textContent = text('lineShout');
-  $('line').classList.add('visible');
-  lineTimer = setTimeout(hideLineBanner, LINE_BANNER_MS);
-  celebrate('line', document.body);
+// Big words over the darkened card. Taps go through them, and any tap takes them away.
+const shout = document.createElement('div');
+shout.className = 'shout';
+shout.setAttribute('role', 'status');
+document.body.append(shout);
+
+function showShout(kind, title, words, time, after) {
+  const sign = document.createElement('strong');
+  sign.className = 'sign';
+  writeSign(sign, title);
+  shout.replaceChildren(sign);
+  if (words) {
+    const line = document.createElement('p');
+    line.textContent = words;
+    shout.append(' ', line);
+  }
+  shout.classList.add('visible', kind);
+  shoutTimer = setTimeout(() => {
+    hideShout();
+    after?.();
+  }, time);
+  celebrate(kind, document.body);
 }
 
-function hideLineBanner() {
-  clearTimeout(lineTimer);
-  $('line').classList.remove('visible');
+function hideShout() {
+  clearTimeout(shoutTimer);
+  shout.className = 'shout';
+  shout.replaceChildren();
+}
+
+// The shiny letters are a copy (data-again), and the size depends on the length: see .sign in style.css.
+function writeSign(element, words) {
+  element.textContent = words;
+  element.dataset.again = words;
+  element.style.setProperty('--length', [...words].length);
+}
+
+function celebrateLine() {
+  showShout('line', text('line'), text('lineShout'), LINE_SHOUT_MS);
 }
 
 function celebrateBingo() {
+  tapsFrom = performance.now() + BINGO_GUARD_MS;
+  showShout('bingo', text('bingo'), '', BINGO_SHOUT_MS, openBingo);
+}
+
+function openBingo() {
+  if ($('confirm').open) $('confirm').close();
   $('bingo-text').textContent = text('bingoText', { name: game.name });
-  // The last tap can be a double one: it must not throw away a full card.
+  // A tap meant for the card must not throw it away when this screen opens under the finger.
   $('bingo-new').disabled = true;
   setTimeout(() => ($('bingo-new').disabled = false), BINGO_GUARD_MS);
   $('bingo').showModal();
+  colourBrowser(PAPER);
   celebrate('bingo', $('bingo'));
 }
 
-$('bingo').addEventListener('close', stopCelebration);
+$('bingo').addEventListener('close', () => {
+  stopCelebration();
+  colourBrowser(game ? CLOTH : PAPER);
+});
 $('show-songs').addEventListener('click', () => $('bingo').close());
 
 // A full restart: the card, the ticks and the name are gone, and the player starts again.
@@ -199,7 +284,7 @@ function newBingo() {
 
 function showStart() {
   game = null;
-  hideLineBanner();
+  hideShout();
   stopCelebration();
   for (const id of ['confirm', 'bingo']) $(id).close();
   $('form').reset();
@@ -262,7 +347,11 @@ addEventListener('storage', (event) => {
   const saved = readSaved();
   if (saved) {
     game = saved;
-    if (!game.ticked.every(Boolean)) $('bingo').close();
+    if (!game.ticked.every(Boolean)) {
+      hideShout();
+      stopCelebration();
+      $('bingo').close();
+    }
     drawGrid();
   } else if (game) {
     showStart();
@@ -281,13 +370,13 @@ try {
   storageKey = `music-bingo:${config.gameId}`;
   if (config.groupName) {
     document.title = `${config.groupName} · ${text('title')}`;
-    for (const element of document.querySelectorAll('[data-group]')) element.textContent = config.groupName;
+    for (const element of document.querySelectorAll('[data-group]')) writeSign(element, config.groupName);
   }
   if (!Number.isInteger(size) || size < 2 || !config.gameId) throw new Error('config.json is not valid');
 
   // The space changes when the phone turns, and the letters when the font arrives.
-  new ResizeObserver(fitTitles).observe($('grid'));
-  document.fonts.addEventListener('loadingdone', fitTitles);
+  new ResizeObserver(fitTexts).observe($('grid'));
+  document.fonts.addEventListener('loadingdone', fitTexts);
   game = readSaved();
   if (game) drawGrid();
   else show('start');

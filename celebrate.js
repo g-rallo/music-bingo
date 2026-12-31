@@ -1,6 +1,6 @@
 // Confetti and fireworks. The canvas only exists while something is moving.
 
-const COLOURS = ['#f4c04e', '#ffe9b0', '#ff8f7a', '#8fb4ff', '#ffffff'];
+const COLOURS = ['#dba514', '#f0cf6e', '#d9893f', '#a8772f', '#ffffff'];
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const between = (min, max) => min + Math.random() * (max - min);
 
