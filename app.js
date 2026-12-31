@@ -3,7 +3,8 @@ import { cleanName, completeLines, createGrid, isValidGame, NAME_LENGTH, songsFr
 import { language, text } from './texts.js?v=2';
 
 const $ = (id) => document.getElementById(id);
-const LINE_BANNER_MS = 4500;
+const LINE_SHOUT_MS = 2500;
+const BINGO_SHOUT_MS = 4000;
 const SPOTIFY_TIMEOUT_MS = 4000;
 const BINGO_GUARD_MS = 1000;
 const PAPER = '#e9e7e2';
@@ -14,7 +15,8 @@ let songsUrl;
 let storageKey;
 let game = null;
 let making = false;
-let lineTimer;
+let shoutTimer;
+let tapsFrom = 0;
 
 document.documentElement.lang = language;
 document.title = text('title');
@@ -199,31 +201,67 @@ function shorten(element) {
 }
 
 function tap(square) {
+  // The last tap can be a double one: it must not take back the song that made the bingo.
+  if (performance.now() < tapsFrom) return;
   const result = toggleSquare(game, square, size);
   game = result.game;
   save();
   drawTicks();
-  hideLineBanner();
+  hideShout();
   if (result.celebrate === 'line') celebrateLine();
   if (result.celebrate === 'bingo') celebrateBingo();
 }
 
-function celebrateLine() {
-  $('line-title').textContent = text('line');
-  $('line-shout').textContent = text('lineShout');
-  $('line').classList.add('visible');
-  lineTimer = setTimeout(hideLineBanner, LINE_BANNER_MS);
-  celebrate('line', document.body);
+// Big words over the darkened card. Taps go through them, and any tap takes them away.
+const shout = document.createElement('div');
+shout.className = 'shout';
+shout.setAttribute('role', 'status');
+document.body.append(shout);
+
+function showShout(kind, title, words, time, after) {
+  const sign = document.createElement('strong');
+  sign.className = 'sign';
+  writeSign(sign, title);
+  shout.replaceChildren(sign);
+  if (words) {
+    const line = document.createElement('p');
+    line.textContent = words;
+    shout.append(' ', line);
+  }
+  shout.classList.add('visible', kind);
+  shoutTimer = setTimeout(() => {
+    hideShout();
+    after?.();
+  }, time);
+  celebrate(kind, document.body);
 }
 
-function hideLineBanner() {
-  clearTimeout(lineTimer);
-  $('line').classList.remove('visible');
+function hideShout() {
+  clearTimeout(shoutTimer);
+  shout.className = 'shout';
+  shout.replaceChildren();
+}
+
+// The shiny letters are a copy (data-again), and the size depends on the length: see .sign in style.css.
+function writeSign(element, words) {
+  element.textContent = words;
+  element.dataset.again = words;
+  element.style.setProperty('--length', [...words].length);
+}
+
+function celebrateLine() {
+  showShout('line', text('line'), text('lineShout'), LINE_SHOUT_MS);
 }
 
 function celebrateBingo() {
+  tapsFrom = performance.now() + BINGO_GUARD_MS;
+  showShout('bingo', text('bingo'), '', BINGO_SHOUT_MS, openBingo);
+}
+
+function openBingo() {
+  if ($('confirm').open) $('confirm').close();
   $('bingo-text').textContent = text('bingoText', { name: game.name });
-  // The last tap can be a double one: it must not throw away a full card.
+  // A tap meant for the card must not throw it away when this screen opens under the finger.
   $('bingo-new').disabled = true;
   setTimeout(() => ($('bingo-new').disabled = false), BINGO_GUARD_MS);
   $('bingo').showModal();
@@ -246,7 +284,7 @@ function newBingo() {
 
 function showStart() {
   game = null;
-  hideLineBanner();
+  hideShout();
   stopCelebration();
   for (const id of ['confirm', 'bingo']) $(id).close();
   $('form').reset();
@@ -309,7 +347,11 @@ addEventListener('storage', (event) => {
   const saved = readSaved();
   if (saved) {
     game = saved;
-    if (!game.ticked.every(Boolean)) $('bingo').close();
+    if (!game.ticked.every(Boolean)) {
+      hideShout();
+      stopCelebration();
+      $('bingo').close();
+    }
     drawGrid();
   } else if (game) {
     showStart();
@@ -328,11 +370,7 @@ try {
   storageKey = `music-bingo:${config.gameId}`;
   if (config.groupName) {
     document.title = `${config.groupName} · ${text('title')}`;
-    for (const element of document.querySelectorAll('[data-group]')) {
-      element.textContent = config.groupName;
-      element.dataset.name = config.groupName;
-      element.style.setProperty('--length', [...config.groupName].length);
-    }
+    for (const element of document.querySelectorAll('[data-group]')) writeSign(element, config.groupName);
   }
   if (!Number.isInteger(size) || size < 2 || !config.gameId) throw new Error('config.json is not valid');
 

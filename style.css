@@ -147,8 +147,8 @@ button {
   text-transform: uppercase;
 }
 
-/* The name of the group, as a tilted sign. The longer it is (--length, set in app.js), the smaller the letters. */
-.group {
+/* The name of the group, and the big words of a line or a bingo, as a tilted sign. The longer it is (--length, set in app.js), the smaller the letters. */
+.sign {
   position: relative;
   --width: calc(min(100vw, 440px) - 104px);
   align-self: center;
@@ -160,14 +160,14 @@ button {
   animation: wobble 2.4s ease-in-out infinite;
 }
 
-.group:empty {
+.sign:empty {
   display: none;
 }
 
 /* The same letters again, in shiny metal, with a light that passes over them. The empty text after the slash keeps them silent for screen readers. */
-.group::after {
-  content: attr(data-name);
-  content: attr(data-name) / '';
+.sign::after {
+  content: attr(data-again);
+  content: attr(data-again) / '';
   position: absolute;
   inset: 0;
   background: linear-gradient(105deg, #0000 42%, #fffdf0 50%, #0000 58%) 130% 0 / 300% 100% no-repeat, linear-gradient(#fff3b8 8%, #ffd84d 38%, #d99a0c 56%, #ffe27a 82%);
@@ -293,7 +293,7 @@ button {
   white-space: nowrap;
 }
 
-.start .group {
+.start .sign {
   margin-top: clamp(16px, 4vh, 34px);
 }
 
@@ -370,7 +370,7 @@ header {
   min-width: 0;
 }
 
-.who .group {
+.who .sign {
   width: fit-content;
   margin: 0 0 1px 2px;
   font-size: clamp(13px, 60vw / (var(--length, 10) * 0.62), 22px);
@@ -402,28 +402,38 @@ header {
   line-height: 1;
 }
 
-.line {
-  position: absolute;
-  inset: -6px 0 6px;
+/* "Line!" or "Bingo!", big and in the middle, for a few seconds. */
+.shout {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  border-radius: 10px;
-  background: var(--gold);
-  color: #171512;
-  font: 400 22px / 1 var(--letters);
+  gap: 24px;
+  padding: 20px;
+  background: radial-gradient(#141210f0 30%, #141210b0);
+  color: #fff;
+  font: 400 28px / 1.1 var(--letters);
+  text-align: center;
   visibility: hidden;
   pointer-events: none;
 }
 
-.line.visible {
+.shout.visible {
   visibility: visible;
-  animation: arrive 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+  animation: arrive 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 
-.line strong {
-  font: 400 46px / 1 var(--script);
+.shout.bingo {
+  background: var(--star) 12% 14% / 34px no-repeat, var(--star) 78% 10% / 26px no-repeat, var(--star) 86% 73% / 38px no-repeat, var(--star) 16% 80% / 28px no-repeat, var(--star-pale) 48% 26% / 18px no-repeat, var(--star-pale) 50% 82% / 20px no-repeat, radial-gradient(#141210f0 30%, #141210b0);
+}
+
+.shout .sign {
+  --width: calc(min(100vw, 560px) - 40px);
+  font-size: min(var(--width) / (var(--length) * 0.6), 120px);
+  white-space: nowrap;
 }
 
 @keyframes arrive {
@@ -694,7 +704,7 @@ footer {
 .celebration {
   position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: 3;
   width: 100%;
   height: 100%;
   pointer-events: none;

@@ -33,7 +33,7 @@
   <body>
     <main id="start" class="start sheet" hidden>
       <h1><span class="title-big" data-text="titleBig"></span> <span class="title-small" data-text="titleSmall"></span></h1>
-      <p class="group" data-group></p>
+      <p class="sign" data-group></p>
       <form id="form" novalidate>
         <input id="name" type="text" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go">
         <p id="name-missing" class="missing" role="alert" data-text="nameMissing" hidden></p>
@@ -46,14 +46,10 @@
     <main id="play" class="play" hidden>
       <header>
         <div class="who">
-          <p class="group" data-group></p>
+          <p class="sign" data-group></p>
           <h1 id="player"></h1>
         </div>
         <p id="count" class="count" role="img"><span id="ticked"></span><span id="total"></span></p>
-        <div id="line" class="line" role="status">
-          <strong id="line-title"></strong>
-          <span id="line-shout"></span>
-        </div>
       </header>
       <div id="grid" class="grid" role="group"></div>
       <footer>
@@ -72,7 +68,7 @@
 
     <dialog id="bingo" class="bingo" aria-labelledby="bingo-title" aria-describedby="bingo-text">
       <div class="bingo-content sheet">
-        <p class="group" data-group></p>
+        <p class="sign" data-group></p>
         <h2 id="bingo-title" class="title-big" data-text="bingo"></h2>
         <p id="bingo-text" class="bingo-text"></p>
         <button id="show-songs" class="main-button" type="button" data-text="showSongs"></button>
