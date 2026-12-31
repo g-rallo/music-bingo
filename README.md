@@ -59,7 +59,7 @@ WhatsApp does not run the game, so the shared link has its own copy: the `<title
 
 All the texts of the game are in `texts.js`, in Catalan, Spanish and English. The phone's language decides which one is used, English if it is another one.
 Only the title and description of the shared link are in `index.html`, and its picture is `assets/preview.jpg`.
-The drawing of the year is `assets/2027.svg`.
+The year is in `title` and `happy`.
 
 ## Run it on your computer
 
@@ -70,5 +70,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 node --test                   # tests of the cards, the titles and the Worker, needs Node 22.7 or later
 ```
 
-The fonts are [Sofia Sans Extra Condensed](https://github.com/lettersoup/Sofia-Sans) and, for the name of the group, [Damion](https://fonts.google.com/specimen/Damion).
-Both are under the SIL Open Font License: the licences are next to them in `assets/`.
+When you change `style.css`, `app.js`, `texts.js` or `celebrate.js`, change the `?v=` number after their names in `index.html` and `app.js`.
+Browsers keep files for ten minutes, and the number stops them from mixing old and new ones.
+
+The fonts are [Pinyon Script](https://fonts.google.com/specimen/Pinyon+Script) for the titles, [Gupter](https://fonts.google.com/specimen/Gupter) for the texts, [Mouse Memoirs](https://fonts.google.com/specimen/Mouse+Memoirs) for the songs and buttons, and [Shrikhand](https://fonts.google.com/specimen/Shrikhand) for the name of the group.
+All are under the SIL Open Font License: the licences are next to them in `assets/`.
